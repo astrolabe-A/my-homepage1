@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>방명록</title>
+    <style>
+        body {
+            max-width: 640px;
+            margin: 40px auto;
+            padding: 0 20px;
+            font-family: sans-serif;
+        }
+        label {
+            display: block;
+            margin: 14px 0 6px;
+        }
+        input, textarea {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 10px;
+            font: inherit;
+        }
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+        button {
+            margin-top: 12px;
+            padding: 10px 16px;
+            border: 0;
+            border-radius: 6px;
+            background: black;
+            color: white;
+            font: inherit;
+            cursor: pointer;
+        }
+        #entries {
+            padding: 0;
+            list-style: none;
+        }
+        #entries li {
+            margin-top: 16px;
+            padding: 14px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        #entries p {
+            margin-bottom: 0;
+            white-space: pre-wrap;
+        }
+        #status {
+            min-height: 1.5em;
+        }
+    </style>
+</head>
+<body>
+    <h1>방명록</h1>
+    <form id="guestbook-form">
+        <label for="guest-name">이름</label>
+        <input id="guest-name" name="name" maxlength="40" required>
+        <label for="guest-message">내용</label>
+        <textarea id="guest-message" name="message" maxlength="500" required></textarea>
+        <button type="submit">방명록 남기기</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <h2>작성된 글</h2>
+    <ul id="entries"></ul>
+    <script>
+        const storageKey = "guestbook-entries";
+        const form = document.getElementById("guestbook-form");
+        const status = document.getElementById("status");
+        const entriesList = document.getElementById("entries");
+        let entries = [];
+
+        function renderEntries() {
+            entriesList.replaceChildren();
+            entries.forEach((entry) => {
+                const item = document.createElement("li");
+                const author = document.createElement("strong");
+                const message = document.createElement("p");
+                author.textContent = entry.name;
+                message.textContent = entry.message;
+                item.append(author, message);
+                entriesList.append(item);
+            });
+        }
+
+        try {
+            const savedEntries = localStorage.getItem(storageKey);
+            entries = savedEntries ? JSON.parse(savedEntries) : [];
+            if (!Array.isArray(entries)) {
+                throw new Error("Invalid guestbook data");
+            }
+            renderEntries();
+        } catch (error) {
+            status.textContent = "저장된 방명록을 불러오지 못했습니다. 브라우저 저장소 설정을 확인해 주세요.";
+            form.querySelector("button").disabled = true;
+        }
+
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const formData = new FormData(form);
+            const newEntry = {
+                name: formData.get("name").trim(),
+                message: formData.get("message").trim()
+            };
+            if (!newEntry.name || !newEntry.message) {
+                status.textContent = "이름과 내용을 모두 입력해 주세요.";
+                return;
+            }
+
+            const updatedEntries = [newEntry, ...entries];
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(updatedEntries));
+                entries = updatedEntries;
+                renderEntries();
+                form.reset();
+                status.textContent = "방명록을 저장했습니다.";
+            } catch (error) {
+                status.textContent = "저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.";
+            }
+        });
+    </script>
+</body>
+</html>
